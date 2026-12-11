@@ -45,7 +45,13 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager --install "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Use stable Android SDK 36 for CI
+        working-directory: viper-source
+        run: |
+          sed -i 's/compileSdk = 37/compileSdk = 36/; s/targetSdk = 37/targetSdk = 36/' app/build.gradle.kts
+          grep -nE 'compileSdk|targetSdk' app/build.gradle.kts
 
       - name: Make Gradle wrapper executable
         working-directory: viper-source
