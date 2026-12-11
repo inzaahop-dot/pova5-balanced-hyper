@@ -1,0 +1,70 @@
+name: ViPER4Android APK Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "ViPER4Android source branch, tag, or commit"
+        required: false
+        default: "main"
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: viper4android-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Balanced Hyper repository
+        uses: actions/checkout@v4
+
+      - name: Checkout ViPER4Android source
+        uses: actions/checkout@v4
+        with:
+          repository: likelikeslike/ViPER4Android
+          ref: ${{ inputs.source_ref || 'main' }}
+          path: viper-source
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: viper-source/**/*.gradle*
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+
+      - name: Make Gradle wrapper executable
+        working-directory: viper-source
+        run: chmod +x ./gradlew
+
+      - name: Build debug APK
+        working-directory: viper-source
+        run: ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Build release APK
+        working-directory: viper-source
+        run: ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: viper4android-apks
+          path: |
+            viper-source/app/build/outputs/apk/debug/*.apk
+            viper-source/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
